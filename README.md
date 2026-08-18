@@ -1,5 +1,8 @@
 # svtracker
 
+> **別ツール**: FPSゲームの録画を渡すと上達アドバイスを返すコーチングツール
+> **fpscoach** も同居しています。詳しくは [README.fpscoach.md](README.fpscoach.md) を参照。
+
 Shadowverse: Worlds Beyond (Steam版) の対戦画面を監視し、
 
 - 公式サイトのカード画像と画面上のカードを照合してプレイされたカードを判定
