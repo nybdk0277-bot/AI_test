@@ -196,13 +196,22 @@ class CoachingReport:
     metrics: SessionMetrics
     advice: list[Advice] = field(default_factory=list)
     events: list[GameEvent] = field(default_factory=list)
+    # ゲーム固有の文脈(例: OW2)。汎用解析だけのときは None のまま。
+    game: Optional[str] = None  # 例 "ow2"
+    hero: Optional[str] = None  # 例 "Cassidy"
+    # 録画から測ったものではなく、選んだヒーロー/ロールに基づく一般ガイド。
+    # 計測アドバイス(advice)とは明確に分けて提示する。
+    notes: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return {
             "source": self.source,
             "score": self.score,
+            "game": self.game,
+            "hero": self.hero,
             "metrics": self.metrics.to_dict(),
             "advice": [a.to_dict() for a in self.advice],
+            "notes": list(self.notes),
             "events": [
                 {
                     "kind": e.kind.value,

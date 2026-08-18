@@ -66,6 +66,35 @@ fpscoach analyze clip.mp4 --fps 8
 fpscoach layouts
 ```
 
+## Overwatch 2 対応
+
+`--hero` にヒーロー名を渡すと、汎用指標を **そのヒーローのロール・エイム特性・機動力**の
+文脈で講評し直します(OW2 の HUD プリセットも自動で既定に)。
+
+```bash
+fpscoach analyze clip.mp4 --hero Cassidy   # 英名
+fpscoach analyze clip.mp4 --hero キャスディ  # 日本名
+fpscoach analyze clip.mp4 --hero mccree     # 別名
+fpscoach heroes                             # 収録ヒーロー一覧(ロール/エイム/機動)
+```
+
+同じ数値でも、ヒーローによって「良し悪し」が変わります。
+
+| ヒーロー特性 | 講評の変化 |
+|---|---|
+| ヒットスキャン(Cassidy/Ashe/Widow…) | 動き撃ちを強く指摘(止め撃ちが命中に直結) |
+| ビーム/追尾(Winston/Moira/Sym…) | 動きながらの発砲は減点しない(当て続けられる) |
+| プロジェクタイル(Pharah/Hanzo…) | 確定は静止推奨だが指摘は軽め(偏差主体) |
+| 高機動フランカー(Tracer/Genji/Sombra…) | 静止しすぎを指摘/素早い視点振りは強みとして減点しない |
+| タンク(Reinhardt/Winston…) | 後ろすぎ・交戦不足を「前線を作れていない」と指摘 |
+| サポート(Ana/Mercy…) | 低体力交戦・デスを「位置取りが危険」と重めに指摘 |
+
+レポートには計測アドバイスに加え、選んだヒーローの**基礎ガイド**(ロール/エイム/機動の
+一般的な指針)が付きます。これは録画の計測結果ではなく一般知識として明示表示します。
+
+ヒーローの属性・コツは `src/fpscoach/games/ow2/heroes.py` に定義しています。ロスターは
+更新され続けるため網羅は保証しませんが、代表的なヒーローを収録しています。
+
 ### Python から使う
 
 ```python
@@ -101,11 +130,17 @@ src/fpscoach/
     events.py         時系列→イベント抽出
     metrics.py        イベント→集計指標
   coaching/
-    rules.py          指標→アドバイス+スコア
+    rules.py          指標→アドバイス+スコア(汎用)
     report.py         Markdown / JSON 整形
+  games/ow2/          Overwatch 2 知識層
+    heroes.py         ヒーローDB(ロール/エイム特性/機動力/コツ)
+    coaching.py       ヒーロー文脈での講評調整+基礎ガイド
   pipeline.py         録画→レポートの一気通貫
   cli.py              `fpscoach` コマンド
 ```
+
+ゲーム固有の知識は `games/` 以下に分離しており、汎用解析(`analysis`/`coaching`)は
+特定タイトルに依存しません。OW2 は汎用指標を**再解釈**する層として実装しています。
 
 解析の中核は numpy のみで完結させているため、OpenCV/Tesseract が無い環境でも
 合成フレーム(`ArrayFrameSource`)でロジックを単体テストできます。

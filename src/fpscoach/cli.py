@@ -37,9 +37,21 @@ def _cmd_analyze(args: argparse.Namespace) -> int:
             )
             return 2
 
+    hero = None
+    if args.hero:
+        from fpscoach.games.ow2 import find_hero
+
+        hero = find_hero(args.hero)
+        if hero is None:
+            print(
+                f"未知のOW2ヒーロー: {args.hero}(一覧: `fpscoach heroes`)",
+                file=sys.stderr,
+            )
+            return 2
+
     config = AnalysisConfig(target_fps=args.fps)
     try:
-        report = analyze_video(str(video), config=config, hud_layout=layout)
+        report = analyze_video(str(video), config=config, hud_layout=layout, hero=hero)
     except RuntimeError as exc:  # OpenCV 未導入など
         print(str(exc), file=sys.stderr)
         return 3
@@ -70,6 +82,24 @@ def _cmd_layouts(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_heroes(args: argparse.Namespace) -> int:
+    from fpscoach.games.ow2 import all_heroes
+    from fpscoach.games.ow2.heroes import AIM_LABEL, MOBILITY_LABEL, ROLE_LABEL
+
+    current = None
+    print("Overwatch 2 収録ヒーロー(--hero で英名/日本名/別名が使えます):\n")
+    for h in all_heroes():
+        if h.role != current:
+            current = h.role
+            print(f"[{ROLE_LABEL[h.role]}]")
+        print(
+            f"  {h.name:14s} {h.jp:14s} "
+            f"{AIM_LABEL[h.aim_type]}/{MOBILITY_LABEL[h.mobility]}"
+        )
+    print("\n例: fpscoach analyze clip.mp4 --hero Cassidy")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="fpscoach",
@@ -88,6 +118,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="体力/残弾を読むHUDプリセット名(既定 none。`fpscoach layouts` で一覧)",
     )
     p_analyze.add_argument(
+        "--hero",
+        help="OW2ヒーロー名(英名/日本名/別名)。指定するとそのヒーロー文脈で講評し、"
+        "HUD未指定なら ow2 プリセットを既定にする(`fpscoach heroes` で一覧)",
+    )
+    p_analyze.add_argument(
         "--format", choices=["md", "json"], default="md", help="出力形式(既定 md)"
     )
     p_analyze.add_argument("-o", "--output", help="出力先ファイル(省略時は標準出力)")
@@ -95,6 +130,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_layouts = sub.add_parser("layouts", help="HUDプリセット一覧を表示")
     p_layouts.set_defaults(func=_cmd_layouts)
+
+    p_heroes = sub.add_parser("heroes", help="OW2ヒーロー一覧を表示")
+    p_heroes.set_defaults(func=_cmd_heroes)
 
     return parser
 

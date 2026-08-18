@@ -20,6 +20,11 @@ from fpscoach.models import (
 # 発砲がこの回数未満だと撃ち合い系の指標は不安定なので、エイム系ルールは控える。
 _MIN_SHOTS_FOR_AIM = 4
 
+# ゲーム固有の層(OW2 など)がヒーローに合わせて差し替える汎用ルールのタイトル。
+# 文字列で参照できるよう定数化しておく。
+TITLE_MOVING_FIRE = "撃ち合いで止まれていない"
+TITLE_TOO_PASSIVE = "動きが少なく交戦も少ない"
+
 
 def _rule_moving_fire(m: SessionMetrics) -> Advice | None:
     if m.shots_fired < _MIN_SHOTS_FOR_AIM:
@@ -29,7 +34,7 @@ def _rule_moving_fire(m: SessionMetrics) -> Advice | None:
         return Advice(
             category=Category.AIM,
             severity=sev,
-            title="撃ち合いで止まれていない",
+            title=TITLE_MOVING_FIRE,
             message=(
                 "発砲の多くが視点を動かしながらで、弾がブレやすい状態です。"
                 "撃つ直前に一瞬止まる(カウンターストレイフ/立ち止まり)ことを意識すると、"
@@ -81,7 +86,7 @@ def _rule_too_passive(m: SessionMetrics) -> Advice | None:
         return Advice(
             category=Category.POSITIONING,
             severity=Severity.INFO,
-            title="動きが少なく交戦も少ない",
+            title=TITLE_TOO_PASSIVE,
             message=(
                 "静止している時間が長く、交戦回数も少なめです。守り重視なら悪くありませんが、"
                 "情報を取りに行く・有利ポジションを詰めるなど、能動的な行動も混ぜてみましょう。"
@@ -157,11 +162,24 @@ _RULES = [
 ]
 
 
-def evaluate(m: SessionMetrics) -> list[Advice]:
-    """指標に全ルールを適用し、発火したアドバイスを重要度順に返す。"""
-    advice = [a for rule in _RULES if (a := rule(m)) is not None]
+def evaluate(m: SessionMetrics, exclude_titles: frozenset[str] = frozenset()) -> list[Advice]:
+    """指標に全ルールを適用し、発火したアドバイスを重要度順に返す.
+
+    exclude_titles にタイトルを渡すと、その汎用ルールの結果を除外できる。
+    ゲーム固有の層(OW2 など)がヒーローに合わせて差し替えるときに使う。
+    """
+    advice = [
+        a
+        for rule in _RULES
+        if (a := rule(m)) is not None and a.title not in exclude_titles
+    ]
     advice.sort(key=lambda a: SEVERITY_WEIGHT[a.severity], reverse=True)
     return advice
+
+
+def sort_advice(advice: list[Advice]) -> list[Advice]:
+    """アドバイスを重大度の高い順に並べ替える(ゲーム固有層との合流用)。"""
+    return sorted(advice, key=lambda a: SEVERITY_WEIGHT[a.severity], reverse=True)
 
 
 def compute_score(advice: list[Advice]) -> int:

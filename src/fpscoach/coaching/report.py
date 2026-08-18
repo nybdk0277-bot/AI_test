@@ -46,6 +46,12 @@ def render_markdown(report: CoachingReport) -> str:
     lines.append(f"# FPS コーチングレポート")
     lines.append("")
     lines.append(f"- 対象: `{report.source}`")
+    if report.game:
+        game_label = {"ow2": "Overwatch 2"}.get(report.game, report.game)
+        ctx = game_label
+        if report.hero:
+            ctx += f" / ヒーロー: {report.hero}"
+        lines.append(f"- ゲーム: {ctx}")
     lines.append(f"- 解析時間: {m.duration_seconds:.1f} 秒 "
                  f"({m.sample_count} フレーム / {m.sample_fps:.1f} fps 相当)")
     lines.append("")
@@ -66,6 +72,16 @@ def render_markdown(report: CoachingReport) -> str:
         if a.evidence:
             lines.append("")
             lines.append(f"> 根拠: {a.evidence}")
+        lines.append("")
+
+    # --- ヒーロー基礎ガイド(録画とは独立した一般知識) ---
+    if report.notes:
+        lines.append("## ヒーロー基礎ガイド")
+        lines.append("")
+        lines.append("_※以下は選んだヒーローに基づく一般的な指針で、録画の計測結果ではありません。_")
+        lines.append("")
+        for note in report.notes:
+            lines.append(f"- {note}")
         lines.append("")
 
     # --- 指標 ---

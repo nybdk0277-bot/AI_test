@@ -45,9 +45,17 @@ GENERIC_BOTTOM_HUD = HudLayout(
     ammo=Region(x=0.86, y=0.90, w=0.10, h=0.06),
 )
 
+# Overwatch 2:残弾は画面右下に数字で出る。体力はバー表示でOCR向きでないため読まない。
+OW2_HUD = HudLayout(
+    name="ow2",
+    health=None,
+    ammo=Region(x=0.82, y=0.86, w=0.12, h=0.09),
+)
+
 PRESETS: dict[str, HudLayout] = {
     "none": HudLayout(name="none"),
     "generic-bottom": GENERIC_BOTTOM_HUD,
+    "ow2": OW2_HUD,
 }
 
 
